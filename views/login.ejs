@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Login | Mini Cloud</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        body { background: #f0f2f5; height: 100vh; display: flex; align-items: center; font-family: 'Segoe UI', sans-serif; }
+        .card-auth { width: 400px; border-radius: 15px; border: none; box-shadow: 0 10px 25px rgba(0,0,0,0.1); }
+        .btn-primary { border-radius: 10px; padding: 10px; font-weight: 600; }
+    </style>
+</head>
+<body class="container">
+    <div class="card card-auth mx-auto p-4 bg-white text-center">
+        <div class="mb-4">
+            <i class="fa-solid fa-cloud-arrow-up text-primary fs-1"></i>
+            <h3 class="fw-bold mt-2">Masuk ke Cloud</h3>
+            <p class="text-muted small">Akses file pribadi Anda di mana saja</p>
+        </div>
+        <form action="/login" method="POST">
+            <div class="mb-3 text-start">
+                <label class="form-label small fw-bold">Username</label>
+                <input type="text" name="username" class="form-control" placeholder="Username Anda" required>
+            </div>
+            <div class="mb-4 text-start">
+                <label class="form-label small fw-bold">Password</label>
+                <input type="password" name="password" class="form-control" placeholder="Password Anda" required>
+            </div>
+            <button type="submit" class="btn btn-primary w-100 mb-3">Login</button>
+        </form>
+        <p class="small m-0">Belum punya akun? <a href="/register" class="text-decoration-none">Daftar gratis</a></p>
+    </div>
+</body>
+</html>

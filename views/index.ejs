@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard | Mini Cloud Storage</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        body { background-color: #f8f9fa; font-family: 'Segoe UI', sans-serif; }
+        .navbar { background: white; border-bottom: 1px solid #e0e0e0; }
+        .card-folder { transition: 0.2s; border: 1px solid #eee; border-radius: 10px; }
+        .card-folder:hover { background-color: #f1f3f4; border-color: #0d6efd; }
+        .folder-link { text-decoration: none; color: #202124; display: block; }
+        .breadcrumb-item a { text-decoration: none; font-weight: 500; }
+        .table-container { background: #fff; border-radius: 15px; padding: 20px; box-shadow: 0 4px 6px rgba(0,0,0,0.05); }
+        .file-icon { font-size: 1.3rem; color: #5f6368; margin-right: 10px; }
+    </style>
+</head>
+<body>
+
+    <nav class="navbar navbar-expand-lg sticky-top mb-4">
+        <div class="container">
+            <a class="navbar-brand fw-bold text-primary" href="/">
+                <i class="fa-solid fa-cloud-arrow-up me-2"></i>Mini Cloud
+            </a>
+            <div class="d-flex align-items-center">
+                <span class="me-3 small text-muted d-none d-md-block">Halo, <strong><%= user.username %></strong></span>
+                <div class="dropdown">
+                    <button class="btn btn-light rounded-circle shadow-sm" type="button" data-bs-toggle="dropdown">
+                        <i class="fa-solid fa-user text-primary"></i>
+                    </button>
+                    <ul class="dropdown-menu dropdown-menu-end shadow border-0 mt-2">
+                        <li><a class="dropdown-item py-2" href="/logout"><i class="fa-solid fa-right-from-bracket me-2"></i>Logout</a></li>
+                        <li><hr class="dropdown-divider"></li>
+                        <li>
+                            <form action="/delete-account" method="POST" onsubmit="return confirm('Hapus akun dan semua file Anda secara permanen?')">
+                                <button type="submit" class="dropdown-item text-danger py-2 small"><i class="fa-solid fa-user-slash me-2"></i>Hapus Akun</button>
+                            </form>
+                        </li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container">
+        <nav aria-label="breadcrumb" class="mb-4">
+            <ol class="breadcrumb bg-white p-3 rounded shadow-sm border">
+                <li class="breadcrumb-item"><a href="/"><i class="fa-solid fa-house me-1"></i> Drive Saya</a></li>
+                <% if (currentFolder) { %>
+                    <li class="breadcrumb-item active" aria-current="page fw-bold"><%= currentFolder.folder_name %></li>
+                <% } %>
+            </ol>
+        </nav>
+
+        <div class="d-flex gap-2 mb-4">
+            <button class="btn btn-primary px-4 shadow-sm" data-bs-toggle="modal" data-bs-target="#uploadModal">
+                <i class="fa-solid fa-upload me-2"></i>Upload File
+            </button>
+            <button class="btn btn-outline-primary px-4 shadow-sm" data-bs-toggle="modal" data-bs-target="#folderModal">
+                <i class="fa-solid fa-folder-plus me-2"></i>Folder Baru
+            </button>
+        </div>
+
+        <h6 class="text-muted small fw-bold text-uppercase mb-3"><i class="fa-solid fa-chevron-down me-2 small"></i>Folder</h6>
+        <div class="row mb-5">
+            <% if(folders.length > 0) { %>
+                <% folders.forEach(folder => { %>
+                    <div class="col-md-3 col-sm-6 mb-3">
+                        <div class="card card-folder p-3 shadow-sm border-0">
+                            <div class="d-flex justify-content-between align-items-center">
+                                <a href="/folder/<%= folder.id %>" class="folder-link text-truncate me-2">
+                                    <i class="fa-solid fa-folder text-warning fs-4 me-2"></i>
+                                    <span class="fw-bold"><%= folder.folder_name %></span>
+                                </a>
+                                <div class="dropdown">
+                                    <i class="fa-solid fa-ellipsis-vertical text-muted cursor-pointer px-2" data-bs-toggle="dropdown" style="cursor: pointer;"></i>
+                                    <ul class="dropdown-menu dropdown-menu-end shadow border-0">
+                                        <li><button class="dropdown-item small py-2" onclick="openRenameModal('<%= folder.id %>', '<%= folder.folder_name %>')"><i class="fa-solid fa-pen me-2"></i>Rename</button></li>
+                                        <li>
+                                            <form action="/folder/delete/<%= folder.id %>" method="POST" onsubmit="return confirm('Hapus folder ini dan semua isinya?')">
+                                                <input type="hidden" name="current_parent_id" value="<%= currentFolderId %>">
+                                                <button type="submit" class="dropdown-item text-danger small py-2"><i class="fa-solid fa-trash me-2"></i>Delete</button>
+                                            </form>
+                                        </li>
+                                    </ul>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                <% }) %>
+            <% } else { %>
+                <div class="col-12"><p class="text-muted small italic">Tidak ada sub-folder di sini.</p></div>
+            <% } %>
+        </div>
+
+        <div class="table-container">
+            <div class="d-flex justify-content-between align-items-center mb-4">
+                <h6 class="text-muted small fw-bold text-uppercase m-0"><i class="fa-solid fa-file-lines me-2"></i>File</h6>
+                <span class="badge bg-light text-primary border px-3 py-2 fw-normal"><%= files.length %> Item Terdeteksi</span>
+            </div>
+            
+            <div class="table-responsive">
+                <table class="table table-hover align-middle m-0">
+                    <thead class="table-light">
+                        <tr class="small text-muted text-uppercase">
+                            <th style="width: 45%">Nama File</th>
+                            <th>Ukuran</th>
+                            <th>Diunggah</th>
+                            <th class="text-center">Aksi</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <% if(files.length > 0) { %>
+                            <% files.forEach(file => { %>
+                                <tr>
+                                    <td>
+                                        <div class="d-flex align-items-center">
+                                            <i class="fa-regular fa-file-pdf file-icon"></i>
+                                            <span class="fw-semibold"><%= file.file_name %></span>
+                                        </div>
+                                    </td>
+                                    <td><span class="badge bg-light text-dark fw-normal border"><%= file.file_size %></span></td>
+                                    <td class="small text-muted"><%= file.upload_date %></td>
+                                    <td class="text-center">
+                                        <a href="<%= file.file_url %>" class="btn btn-outline-success btn-sm border-0 mx-1" download title="Download">
+                                            <i class="fa-solid fa-download"></i>
+                                        </a>
+                                        <form action="/delete-file/<%= file.id %>" method="POST" class="d-inline">
+                                            <input type="hidden" name="current_folder_id" value="<%= currentFolderId %>">
+                                            <button type="submit" class="btn btn-outline-danger btn-sm border-0 mx-1" onclick="return confirm('Hapus file ini dari penyimpanan?')">
+                                                <i class="fa-solid fa-trash-can"></i>
+                                            </button>
+                                        </form>
+                                    </td>
+                                </tr>
+                            <% }) %>
+                        <% } else { %>
+                            <tr>
+                                <td colspan="4" class="text-center py-5">
+                                    <i class="fa-solid fa-cloud-upload-alt d-block mb-3 fs-1 opacity-25"></i>
+                                    <p class="text-muted m-0">Belum ada file di folder ini.</p>
+                                </td>
+                            </tr>
+                        <% } %>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal fade" id="folderModal" tabindex="-1">
+        <div class="modal-dialog modal-dialog-centered">
+            <form action="/folder/create" method="POST" class="modal-content border-0 shadow">
+                <div class="modal-header border-0 pb-0"><h5>Buat Folder Baru</h5></div>
+                <div class="modal-body">
+                    <input type="hidden" name="parent_id" value="<%= currentFolderId %>">
+                    <input type="text" name="folder_name" class="form-control form-control-lg" placeholder="Nama Folder" required autofocus>
+                </div>
+                <div class="modal-footer border-0 pt-0">
+                    <button type="button" class="btn btn-light" data-bs-dismiss="modal">Batal</button>
+                    <button type="submit" class="btn btn-primary px-4">Buat Folder</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <div class="modal fade" id="uploadModal" tabindex="-1">
+        <div class="modal-dialog modal-dialog-centered">
+            <form action="/upload" method="POST" enctype="multipart/form-data" class="modal-content border-0 shadow">
+                <div class="modal-header border-0 pb-0"><h5>Upload File ke Cloud</h5></div>
+                <div class="modal-body">
+                    <input type="hidden" name="folder_id" value="<%= currentFolderId %>">
+                    <div class="p-4 border-2 border-dashed rounded text-center bg-light mb-3">
+                        <i class="fa-solid fa-cloud-arrow-up fs-1 text-primary mb-2"></i>
+                        <input type="file" name="myFile" class="form-control" required>
+                    </div>
+                    <p class="small text-muted mb-0">Metadata akan disimpan di RDS, file akan dikirim ke S3[cite: 4].</p>
+                </div>
+                <div class="modal-footer border-0 pt-0">
+                    <button type="submit" class="btn btn-primary w-100 py-2 fw-bold">Unggah Sekarang</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <div class="modal fade" id="renameModal" tabindex="-1">
+        <div class="modal-dialog modal-dialog-centered">
+            <form id="renameForm" method="POST" class="modal-content border-0 shadow">
+                <div class="modal-header border-0 pb-0"><h5>Ubah Nama Folder</h5></div>
+                <div class="modal-body">
+                    <input type="hidden" name="current_parent_id" value="<%= currentFolderId %>">
+                    <input type="text" name="new_name" id="renameInput" class="form-control form-control-lg" required>
+                </div>
+                <div class="modal-footer border-0 pt-0">
+                    <button type="button" class="btn btn-light" data-bs-dismiss="modal">Batal</button>
+                    <button type="submit" class="btn btn-primary">Simpan Perubahan</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        function openRenameModal(id, oldName) {
+            const renameModal = new bootstrap.Modal(document.getElementById('renameModal'));
+            document.getElementById('renameForm').action = `/folder/rename/${id}`;
+            document.getElementById('renameInput').value = oldName;
+            renameModal.show();
+        }
+    </script>
+</body>
+</html>
